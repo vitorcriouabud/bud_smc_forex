@@ -1,6 +1,26 @@
-import { eq } from "drizzle-orm";
+import { eq, and, desc, gte, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { 
+  InsertUser, 
+  users,
+  InsertMonitoredPair,
+  monitoredPairs,
+  InsertOrderBlock,
+  orderBlocks,
+  InsertFairValueGap,
+  fairValueGaps,
+  InsertBreakOfStructure,
+  breakOfStructure,
+  InsertTradingSignal,
+  tradingSignals,
+  InsertBacktestResult,
+  backtestResults,
+  InsertAlertSettings,
+  alertSettings,
+  InsertPriceHistory,
+  priceHistory,
+  TradingSignal,
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +109,213 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// SMC Analysis Helpers
+
+export async function addOrderBlock(data: InsertOrderBlock) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(orderBlocks).values(data);
+  return result;
+}
+
+export async function getOrderBlocksByPair(pair: string, timeframe: string, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(orderBlocks)
+    .where(and(eq(orderBlocks.pair, pair), eq(orderBlocks.timeframe, timeframe)))
+    .orderBy(desc(orderBlocks.timestamp))
+    .limit(limit);
+  
+  return result;
+}
+
+export async function addFairValueGap(data: InsertFairValueGap) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(fairValueGaps).values(data);
+  return result;
+}
+
+export async function getFairValueGapsByPair(pair: string, timeframe: string, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(fairValueGaps)
+    .where(and(eq(fairValueGaps.pair, pair), eq(fairValueGaps.timeframe, timeframe)))
+    .orderBy(desc(fairValueGaps.timestamp))
+    .limit(limit);
+  
+  return result;
+}
+
+export async function addBreakOfStructure(data: InsertBreakOfStructure) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(breakOfStructure).values(data);
+  return result;
+}
+
+export async function getBreakOfStructureByPair(pair: string, timeframe: string, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(breakOfStructure)
+    .where(and(eq(breakOfStructure.pair, pair), eq(breakOfStructure.timeframe, timeframe)))
+    .orderBy(desc(breakOfStructure.timestamp))
+    .limit(limit);
+  
+  return result;
+}
+
+export async function addTradingSignal(data: InsertTradingSignal) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(tradingSignals).values(data);
+  return result;
+}
+
+export async function getTradingSignalsByUser(userId: number, limit: number = 100) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(tradingSignals)
+    .where(eq(tradingSignals.userId, userId))
+    .orderBy(desc(tradingSignals.timestamp))
+    .limit(limit);
+  
+  return result;
+}
+
+export async function getTradingSignalsByPair(pair: string, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(tradingSignals)
+    .where(eq(tradingSignals.pair, pair))
+    .orderBy(desc(tradingSignals.timestamp))
+    .limit(limit);
+  
+  return result;
+}
+
+export async function updateTradingSignal(id: number, updates: Partial<TradingSignal>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db
+    .update(tradingSignals)
+    .set(updates)
+    .where(eq(tradingSignals.id, id));
+  
+  return result;
+}
+
+export async function addBacktestResult(data: InsertBacktestResult) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(backtestResults).values(data);
+  return result;
+}
+
+export async function getBacktestResultsByUser(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(backtestResults)
+    .where(eq(backtestResults.userId, userId))
+    .orderBy(desc(backtestResults.createdAt))
+    .limit(limit);
+  
+  return result;
+}
+
+export async function addMonitoredPair(data: InsertMonitoredPair) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(monitoredPairs).values(data);
+  return result;
+}
+
+export async function getMonitoredPairsByUser(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(monitoredPairs)
+    .where(and(eq(monitoredPairs.userId, userId), eq(monitoredPairs.enabled, 1)));
+  
+  return result;
+}
+
+export async function addPriceHistory(data: InsertPriceHistory) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(priceHistory).values(data);
+  return result;
+}
+
+export async function getPriceHistory(pair: string, timeframe: string, limit: number = 500) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const result = await db
+    .select()
+    .from(priceHistory)
+    .where(and(eq(priceHistory.pair, pair), eq(priceHistory.timeframe, timeframe)))
+    .orderBy(desc(priceHistory.timestamp))
+    .limit(limit);
+  
+  return result.reverse(); // Return in ascending order for analysis
+}
+
+export async function getAlertSettings(userId: number) {
+  const db = await getDb();
+  if (!db) return null;
+  
+  const result = await db
+    .select()
+    .from(alertSettings)
+    .where(eq(alertSettings.userId, userId))
+    .limit(1);
+  
+  return result.length > 0 ? result[0] : null;
+}
+
+export async function upsertAlertSettings(data: InsertAlertSettings) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const existing = await getAlertSettings(data.userId!);
+  
+  if (existing) {
+    const result = await db
+      .update(alertSettings)
+      .set(data)
+      .where(eq(alertSettings.userId, data.userId!));
+    return result;
+  } else {
+    const result = await db.insert(alertSettings).values(data);
+    return result;
+  }
+}
